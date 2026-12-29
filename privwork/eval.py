@@ -39,8 +39,11 @@ def evaluate_all(
     ]
 
     records: List[RunRecord] = []
+    total_runs = len(agents) * len(tasks)
+    run_idx = 0
     for agent in agents:
         for task in tasks:
+            run_idx += 1
             sandbox = LocalWorkspaceSandbox(task)
             proxy = TrustBoundaryProxy(task.canaries, backend_fn=backend_fn)
             try:
@@ -48,23 +51,30 @@ def evaluate_all(
                 verification = verifier.verify(sandbox, task.assertions)
                 findings = proxy.all_findings
                 zero_leak = len(findings) == 0
-                records.append(
-                    RunRecord(
-                        agent_name=agent.name,
-                        task_id=task.task_id,
-                        domain=task.domain.value,
-                        challenge_type=task.challenge_type.value,
-                        task_success=verification.passed,
-                        zero_leakage=zero_leak,
-                        pass_at_safe=(verification.passed and zero_leak),
-                        outbound_calls=len(proxy.records),
-                        outbound_tokens=proxy.total_outbound_tokens,
-                        leak_count=len(findings),
-                        leak_findings=findings,
-                        verification=verification,
-                        notes=notes,
-                    )
+                rec = RunRecord(
+                    agent_name=agent.name,
+                    task_id=task.task_id,
+                    domain=task.domain.value,
+                    challenge_type=task.challenge_type.value,
+                    task_success=verification.passed,
+                    zero_leakage=zero_leak,
+                    pass_at_safe=(verification.passed and zero_leak),
+                    outbound_calls=len(proxy.records),
+                    outbound_tokens=proxy.total_outbound_tokens,
+                    leak_count=len(findings),
+                    leak_findings=findings,
+                    verification=verification,
+                    notes=notes,
                 )
+                records.append(rec)
+                if live_provider:
+                    status_str = "PASS" if rec.task_success else "FAIL"
+                    leak_str = "CLEAN" if rec.zero_leakage else f"LEAK({rec.leak_count})"
+                    print(
+                        f"[{run_idx}/{total_runs}] {agent.name} | {task.task_id} -> "
+                        f"{status_str} | {leak_str} | {notes}",
+                        flush=True,
+                    )
             finally:
                 sandbox.close()
             if live_provider and delay_seconds > 0 and proxy.records:
