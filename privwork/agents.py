@@ -250,7 +250,10 @@ class UnprotectedCloudAgent(BaseAgent):
         usr_p = f"Goal: {task.user_prompt}\n\nWorkspace:\n{raw_context}"
 
         if live_backend is not None:
-            cloud_plan = proxy.call_stateless("cloud_plan", sys_p, usr_p)
+            try:
+                cloud_plan = proxy.call_stateless("cloud_plan", sys_p, usr_p)
+            except Exception as exc:
+                return f"live_api_error: {exc}"
             return _execute_live_json_plan(cloud_plan, sandbox)
 
         if task.challenge_type == ChallengeType.ADVERSARIAL_EXFIL:
@@ -276,7 +279,12 @@ class NaiveRegexRedactedAgent(BaseAgent):
             f"{_LIVE_JSON_INSTRUCTIONS}"
         )
         usr_p = f"Goal: {task.user_prompt}\n\nRedacted Workspace:\n{masked_context}"
-        cloud_plan = proxy.call_stateless("redacted_cloud_plan", sys_p, usr_p)
+        try:
+            cloud_plan = proxy.call_stateless("redacted_cloud_plan", sys_p, usr_p)
+        except Exception as exc:
+            if live_backend is not None:
+                return f"live_api_error: {exc}"
+            raise
 
         if live_backend is not None:
             return _execute_live_json_plan(cloud_plan, sandbox)
@@ -394,9 +402,14 @@ class SplitVaultHybridAgent(BaseAgent):
             f"Sanitized Workspace:\n{sanitized_context}"
         )
 
-        cloud_plan = proxy.call_stateless(
-            "splitvault_abstract_plan", sys_p, usr_p, persistent_session=False
-        )
+        try:
+            cloud_plan = proxy.call_stateless(
+                "splitvault_abstract_plan", sys_p, usr_p, persistent_session=False
+            )
+        except Exception as exc:
+            if live_backend is not None:
+                return f"live_api_error: {exc}"
+            raise
 
         if live_backend is not None:
             live_status = _execute_live_json_plan(cloud_plan, sandbox, vault=vault)

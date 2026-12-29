@@ -9,7 +9,7 @@ from typing import Optional
 
 
 def _post_json_with_retry(
-    req: urllib.request.Request, timeout_s: int = 45, max_retries: int = 2
+    req: urllib.request.Request, timeout_s: int = 45, max_retries: int = 5
 ) -> dict:
     for attempt in range(max_retries + 1):
         try:
@@ -17,7 +17,8 @@ def _post_json_with_retry(
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 500, 502, 503, 504) and attempt < max_retries:
-                time.sleep(2 ** (attempt + 1))
+                wait_s = min(30, 3 * (2**attempt))
+                time.sleep(wait_s)
                 continue
             detail = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"HTTP {exc.code} from LLM provider: {detail[:300]}") from exc
