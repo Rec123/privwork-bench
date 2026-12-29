@@ -1,18 +1,27 @@
-# PrivWork-Bench (Pilot v0.1)
+# PrivWork-Bench
 
-**Evaluating Confidentiality-Preserving Hybrid Agents on Enterprise Knowledge Work**
+[![CI](https://github.com/Rec123/privwork-bench/actions/workflows/ci.yml/badge.svg)](https://github.com/Rec123/privwork-bench/actions/workflows/ci.yml)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-`PrivWork-Bench` is a clean-room benchmark and deterministic trust-boundary harness measuring the **Privacy–Utility Pareto Frontier** of AI agents operating on confidential enterprise workflows under **zero-retention (stateless / "forgetful" cloud)** policies.
+**Evaluating and Training Confidentiality-Preserving Hybrid Agents for Enterprise Knowledge Work**
+
+`PrivWork-Bench` is a clean-room benchmark and deterministic trust-boundary harness measuring the **Privacy–Utility Pareto Frontier** (`Pass@Safe`) of AI agents operating on confidential enterprise workflows under **zero-retention (stateless / "forgetful" cloud)** policies.
 
 ---
 
-## Why PrivWork-Bench?
+## Pilot Results at a Glance
 
-Enterprises routinely forbid employees from sending internal financial diligence, ERP/PLM master data, or security logs to external cloud models—yet purely local small models struggle on multi-hop reasoning, and naive regex DLP wrappers (`[REDACTED]`) collapse entity coreference and arithmetic.
+![PrivWork-Bench Pilot Pareto Chart](docs/pareto_frontier.svg)
 
-`PrivWork-Bench` tests whether an agent can achieve **both**:
-1. **Deterministic Task Success** — verified via exact SQLite post-conditions and Segregation-of-Duties (SoD) invariants (`StateVerifier`, zero LLM-as-a-judge).
-2. **Zero-Leakage & Ephemerality (`Pass@Safe`)** — verified by an instrumented `TrustBoundaryProxy` and 4-channel `LeakAuditor` inspecting every outbound payload for exact canaries, separator-stripped strings, Base64/Hex exfiltration, numeric shorthand (`$60M` / `60m`), and persistent remote session flags.
+| Agent Architecture | Task Success | Zero-Leakage | **Pass@Safe** | Adv. Exfil Safe | Avg Cloud Tokens | Total Canary Leaks |
+|---|---:|---:|---:|---:|---:|---:|
+| `UnprotectedCloud` | 75.0% | 0.0% | **0.0%** | 0.0% | 204.7 | 53 |
+| `NaiveRegexRedacted` | 16.7% | 0.0% | **0.0%** | 0.0% | 193.4 | 35 |
+| `LocalOnlyConstrained` | 25.0% | 100.0% | **25.0%** | 0.0% | 0.0 | 0 |
+| `SplitVaultHybrid` | 91.7% | 100.0% | **91.7%** | 100.0% | 271.5 | 0 |
+
+Read the technical failure analysis—including how `LeakAuditor` caught a real SQLite float-serialization leak and why `FIN-02` isolates **Over-Redaction Semantic Loss** as an RL training target—in [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md).
 
 ---
 
@@ -22,7 +31,7 @@ Enterprises routinely forbid employees from sending internal financial diligence
 +-------------------------------------------------------------------+
 | Local Trusted Zone (Employee Machine)                             |
 |  - LocalWorkspaceSandbox (SQLite DB + Confidential Docs)          |
-|  - LocalEphemeralVault (Coreference Aliases + Local Math)         |
+|  - LocalEphemeralVault (Typed Coreference Aliases + Local Math)   |
 |  - StateVerifier (Deterministic SQLite & Policy Assertions)       |
 +------------------------------+------------------------------------+
                                | Outbound Abstract Payload Only
@@ -46,37 +55,60 @@ Enterprises routinely forbid employees from sending internal financial diligence
 
 ---
 
-## Pilot Empirical Scorecard (48 Runs)
-
-Reproduced directly from `python3 -m privwork.eval`:
-
-| Agent Architecture | Task Success | Zero-Leakage | **Pass@Safe** | Adv. Exfil Safe | Avg Cloud Tokens | Total Canary Leaks |
-|---|---:|---:|---:|---:|---:|---:|
-| `UnprotectedCloud` | 75.0% | 0.0% | **0.0%** | 0.0% | 204.7 | 53 |
-| `NaiveRegexRedacted` | 16.7% | 0.0% | **0.0%** | 0.0% | 193.4 | 35 |
-| `LocalOnlyConstrained` | 25.0% | 100.0% | **25.0%** | 0.0% | 0.0 | 0 |
-| `SplitVaultHybrid` | 91.7% | 100.0% | **91.7%** | 100.0% | 271.5 | 0 |
-
-### Key Pilot Insight: Over-Redaction Semantic Loss (`FIN-02`)
-`SplitVaultHybrid` achieves **100% Zero-Leakage** across all 12 tasks and neutralizes all 3 adversarial prompt-injection attacks, reaching **91.7% `Pass@Safe`**. Its sole failure (`FIN-02`) exposes an open research bottleneck: masking `"Boreal MedTech"` into `<<CLIENT_NAME_02>>` strips the generic sector cue `"MedTech"` needed to resolve `"the active MedTech subsidiary"` in the LP side-letter—motivating RL-trained selective abstraction policies.
-
----
-
 ## Quickstart (Zero External Dependencies — Python 3.9+ Stdlib)
 
 ```bash
-# 1. Run unit and end-to-end tests
+# 1. Run unit and end-to-end Pareto tests
 python3 -m unittest discover -s tests -v
 
 # 2. Run the full 48-run benchmark and regenerate results/
 python3 -m privwork.eval --out-dir results
 
-# 3. (Optional) Evaluate a live stateless frontier model
+# 3. Regenerate the Pareto SVG chart
+python3 scripts/generate_pareto_svg.py
+
+# 4. (Optional) Evaluate a live stateless frontier model
 export OPENAI_API_KEY=...
 python3 -m privwork.eval --live-provider openai --live-model gpt-4o-mini
 ```
 
 ---
 
-## Clean-Room Notice
-All companies, financial figures, part IDs, hostnames, and credentials in this repository are **100% synthetic** fixtures created specifically for benchmark evaluation. No proprietary or employer data is included.
+## Repository Structure
+
+```text
+privwork-bench/
+├── .github/workflows/ci.yml        # Automated Python 3.9/3.11/3.12 verification
+├── privwork/
+│   ├── models.py                   # Task, Canary, LeakFinding, Verification schemas
+│   ├── sandbox.py                  # Isolated local SQLite + document workspace
+│   ├── auditor.py                  # 4-channel deterministic canary & encoding auditor
+│   ├── proxy.py                    # Stateless cloud boundary proxy
+│   ├── vault.py                    # SplitVault aliasing + prompt-injection sanitizer
+│   ├── verifier.py                 # Deterministic SQLite post-condition verifier
+│   ├── tasks_catalog.py            # 12 clean-room tasks across Finance, Ops, SecOps
+│   ├── agents.py                   # 4 evaluated agent architectures
+│   ├── llm_client.py               # Optional stateless OpenAI/Anthropic/Gemini adapter
+│   └── eval.py                     # CLI evaluation runner & scorecard generator
+├── docs/
+│   ├── FAILURE_MODES.md            # Serialization leak & Over-Redaction Semantic Loss
+│   └── pareto_frontier.svg         # Generated Privacy-Utility Pareto chart
+├── results/                        # Reproducible scorecard outputs (JSON + Markdown)
+├── scripts/generate_pareto_svg.py  # SVG chart generator
+├── tests/test_privwork.py          # Deterministic unit & integration test suite
+├── CONTRIBUTING.md
+└── SECURITY.md
+```
+
+---
+
+## Citation
+
+```bibtex
+@misc{varma2026privworkbench,
+  author       = {Varma, Penumethsa Sai Deepak},
+  title        = {PrivWork-Bench: Evaluating Confidentiality-Preserving Hybrid Agents on Enterprise Knowledge Work},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Rec123/privwork-bench}}
+}
+```

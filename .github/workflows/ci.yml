@@ -1,0 +1,40 @@
+name: PrivWork-Bench CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-eval:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Run deterministic unit & Pareto integration tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run full 48-run benchmark evaluation
+        run: python3 -m privwork.eval --out-dir results
+
+      - name: Verify zero-leakage guarantee for SplitVaultHybrid
+        run: |
+          python3 -c "
+          import json
+          data = json.load(open('results/pilot_scorecard.json'))
+          sv = data['summary']['SplitVaultHybrid']
+          assert sv['zero_leakage_pct'] == 100.0, sv
+          assert sv['pass_at_safe_pct'] >= 90.0, sv
+          print('Verified SplitVaultHybrid scorecard:', sv)
+          "

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="340" viewBox="0 0 760 340">
+  <rect width="100%" height="100%" fill="#0f172a" rx="10"/>
+  <text x="28" y="34" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">PrivWork-Bench Pilot (48 Runs): Task Success vs. Pass@Safe</text>
+  <text x="28" y="54" fill="#94a3b8" font-family="system-ui, -apple-system, sans-serif" font-size="12">Solid bar = Pass@Safe (Task Success AND 0 Confidential Leaks) · Outline = Raw Task Success</text>
+  <line x1="210" y1="64" x2="210" y2="282" stroke="#1e293b" stroke-width="1"/>
+  <text x="210" y="302" text-anchor="middle" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">0%</text>
+  <line x1="327" y1="64" x2="327" y2="282" stroke="#1e293b" stroke-width="1"/>
+  <text x="327" y="302" text-anchor="middle" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">25%</text>
+  <line x1="445" y1="64" x2="445" y2="282" stroke="#1e293b" stroke-width="1"/>
+  <text x="445" y="302" text-anchor="middle" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">50%</text>
+  <line x1="562" y1="64" x2="562" y2="282" stroke="#1e293b" stroke-width="1"/>
+  <text x="562" y="302" text-anchor="middle" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">75%</text>
+  <line x1="680" y1="64" x2="680" y2="282" stroke="#1e293b" stroke-width="1"/>
+  <text x="680" y="302" text-anchor="middle" fill="#64748b" font-family="system-ui, sans-serif" font-size="11">100%</text>
+  <text x="28" y="94" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Unprotected Cloud</text>
+  <text x="28" y="110" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Leaks: 53 · Zero-Leak: 0%</text>
+  <rect x="210" y="80" width="470" height="24" fill="#1e293b" rx="4"/>
+  <rect x="210" y="80" width="352" height="24" fill="#dc2626" fill-opacity="0.22" stroke="#dc2626" stroke-width="1.5" rx="4"/>
+  <text x="692" y="96" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">0.0%</text>
+  <text x="28" y="148" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Naive Regex DLP</text>
+  <text x="28" y="164" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Leaks: 35 · Zero-Leak: 0%</text>
+  <rect x="210" y="134" width="470" height="24" fill="#1e293b" rx="4"/>
+  <rect x="210" y="134" width="78" height="24" fill="#ea580c" fill-opacity="0.22" stroke="#ea580c" stroke-width="1.5" rx="4"/>
+  <text x="692" y="150" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">0.0%</text>
+  <text x="28" y="202" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">Local-Only (Small)</text>
+  <text x="28" y="218" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Leaks: 0 · Zero-Leak: 100%</text>
+  <rect x="210" y="188" width="470" height="24" fill="#1e293b" rx="4"/>
+  <rect x="210" y="188" width="117" height="24" fill="#2563eb" fill-opacity="0.22" stroke="#2563eb" stroke-width="1.5" rx="4"/>
+  <rect x="210" y="188" width="117" height="24" fill="#2563eb" rx="4"/>
+  <text x="692" y="204" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">25.0%</text>
+  <text x="28" y="256" fill="#e2e8f0" font-family="system-ui, sans-serif" font-size="13" font-weight="600">SplitVault Hybrid (Ours)</text>
+  <text x="28" y="272" fill="#94a3b8" font-family="system-ui, sans-serif" font-size="11">Leaks: 0 · Zero-Leak: 100%</text>
+  <rect x="210" y="242" width="470" height="24" fill="#1e293b" rx="4"/>
+  <rect x="210" y="242" width="430" height="24" fill="#059669" fill-opacity="0.22" stroke="#059669" stroke-width="1.5" rx="4"/>
+  <rect x="210" y="242" width="430" height="24" fill="#059669" rx="4"/>
+  <text x="692" y="258" fill="#f8fafc" font-family="ui-monospace, monospace" font-size="12" font-weight="700">91.7%</text>
+</svg>
