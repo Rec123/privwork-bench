@@ -116,6 +116,6 @@ def build_live_backend(provider: Optional[str], model: Optional[str]):
     chosen_model = model or {
         "openai": "gpt-4o-mini",
         "anthropic": "claude-3-5-sonnet-latest",
-        "gemini": "gemini-2.5-flash",
+        "gemini": "gemini-3.5-flash-lite",
     }.get(provider.lower(), "")
     return lambda sys_p, usr_p: call_live_llm(provider, chosen_model, sys_p, usr_p)
