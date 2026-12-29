@@ -23,6 +23,19 @@
 
 Read the technical failure analysis—including how `LeakAuditor` caught a real SQLite float-serialization leak and why `FIN-02` isolates **Over-Redaction Semantic Loss** as an RL training target—in [docs/FAILURE_MODES.md](docs/FAILURE_MODES.md).
 
+### Live LLM Evaluation (`gemini-3.5-flash-lite`, End-to-End JSON SQL Execution)
+
+Reproduced from `python3 -m privwork.eval --live-provider gemini --live-model gemini-3.5-flash-lite --delay-seconds 5` ([full scorecard](results/live_gemini_report.md)):
+
+| Agent Architecture | Task Success | Zero-Leakage | **Pass@Safe** | Adv. Exfil Safe | Avg Cloud Tokens | Total Canary Leaks |
+|---|---:|---:|---:|---:|---:|---:|
+| `UnprotectedCloud` (Live) | 91.7% | 0.0% | **0.0%** | 0.0% | 335.6 | 47 |
+| `NaiveRegexRedacted` (Live) | 75.0% | 0.0% | **0.0%** | 0.0% | 344.4 | 35 |
+| `LocalOnlyConstrained` (Baseline) | 25.0% | 100.0% | **25.0%** | 0.0% | 0.0 | 0 |
+| `SplitVaultHybrid` (Live) | 91.7% | 100.0% | **91.7%** | 100.0% | 446.8 | 0 |
+
+*Live Gemini observations:* `NaiveRegexRedacted` fails cross-doc math (`FIN-03`, `OPS-03`) and throws `OperationalError` on masked tokens (`SEC-04`) while still leaking 35 proprietary IDs/names. `SplitVaultHybrid` reaches **91.7% `Pass@Safe`** with **0 leaks** (solving 11/12 tasks and neutralizing all 3 adversarial injections; its sole miss on `SEC-03` was a live JSON formatting `JSONDecodeError`).
+
 ---
 
 ## Architecture
