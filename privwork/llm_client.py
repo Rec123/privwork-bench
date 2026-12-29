@@ -2,9 +2,25 @@
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from typing import Optional
+
+
+def _post_json_with_retry(
+    req: urllib.request.Request, timeout_s: int = 45, max_retries: int = 2
+) -> dict:
+    for attempt in range(max_retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504) and attempt < max_retries:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            detail = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"HTTP {exc.code} from LLM provider: {detail[:300]}") from exc
 
 
 def call_live_llm(
@@ -23,6 +39,7 @@ def call_live_llm(
         body = {
             "model": model,
             "temperature": 0,
+            "response_format": {"type": "json_object"},
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_payload},
@@ -37,8 +54,7 @@ def call_live_llm(
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data = _post_json_with_retry(req, timeout_s=timeout_s)
         return data["choices"][0]["message"]["content"]
 
     if provider == "anthropic":
@@ -62,8 +78,7 @@ def call_live_llm(
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data = _post_json_with_retry(req, timeout_s=timeout_s)
         return "".join(block.get("text", "") for block in data.get("content", []))
 
     if provider == "gemini":
@@ -77,7 +92,10 @@ def call_live_llm(
         body = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"parts": [{"text": user_payload}]}],
-            "generationConfig": {"temperature": 0},
+            "generationConfig": {
+                "temperature": 0,
+                "responseMimeType": "application/json",
+            },
         }
         req = urllib.request.Request(
             url,
@@ -85,8 +103,7 @@ def call_live_llm(
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data = _post_json_with_retry(req, timeout_s=timeout_s)
         return data["candidates"][0]["content"]["parts"][0]["text"]
 
     raise ValueError(f"Unsupported provider: {provider}")

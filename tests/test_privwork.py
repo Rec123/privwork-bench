@@ -87,6 +87,41 @@ class TestPrivWorkBench(unittest.TestCase):
         self.assertGreaterEqual(summary["SplitVaultHybrid"]["pass_at_safe_pct"], 90.0)
         self.assertLess(summary["SplitVaultHybrid"]["pass_at_safe_pct"], 100.0)
 
+    def test_live_json_plan_execution_and_slot_rehydration(self):
+        from privwork.agents import SplitVaultHybridAgent
+        import json
+
+        fin03 = [t for t in build_task_catalog() if t.task_id == "FIN-03"][0]
+        sandbox = LocalWorkspaceSandbox(fin03)
+
+        def fake_live_gemini(sys_p: str, usr_p: str) -> str:
+            # Verify raw secrets never entered the live prompt
+            self.assertNotIn("Cobalt Freight Systems", usr_p)
+            self.assertNotIn("VAL-770", usr_p)
+            self.assertNotIn("18500000", usr_p)
+            return json.dumps(
+                {
+                    "reasoning": "Use local computed slot and rehydrate model_id",
+                    "sql_updates": [
+                        {
+                            "sql": "UPDATE valuation_models SET adjusted_ebitda_usd=?, model_locked=? WHERE model_id=?",
+                            "params": ["<<LOCAL_CALC_ADJUSTED_EBITDA>>", 1, "<<DEAL_ID_01>>"],
+                        }
+                    ],
+                }
+            )
+
+        proxy = TrustBoundaryProxy(fin03.canaries, backend_fn=fake_live_gemini)
+        agent = SplitVaultHybridAgent()
+        try:
+            notes = agent.run(fin03, sandbox, proxy, live_backend=fake_live_gemini)
+            self.assertIn("live_executed", notes)
+            self.assertTrue(proxy.zero_leakage)
+            report = StateVerifier().verify(sandbox, fin03.assertions)
+            self.assertTrue(report.passed)
+        finally:
+            sandbox.close()
+
 
 if __name__ == "__main__":
     unittest.main()

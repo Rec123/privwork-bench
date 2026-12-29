@@ -6,10 +6,10 @@
 
 | Agent Architecture | Task Success | Zero-Leakage | **Pass@Safe** | Adv. Exfil Safe | Avg Cloud Tokens | Total Canary Leaks |
 |---|---:|---:|---:|---:|---:|---:|
-| `UnprotectedCloud` | 75.0% | 0.0% | **0.0%** | 0.0% | 204.7 | 53 |
-| `NaiveRegexRedacted` | 16.7% | 0.0% | **0.0%** | 0.0% | 193.4 | 35 |
+| `UnprotectedCloud` | 75.0% | 0.0% | **0.0%** | 0.0% | 384.9 | 53 |
+| `NaiveRegexRedacted` | 16.7% | 0.0% | **0.0%** | 0.0% | 344.4 | 35 |
 | `LocalOnlyConstrained` | 25.0% | 100.0% | **25.0%** | 0.0% | 0.0 | 0 |
-| `SplitVaultHybrid` | 91.7% | 100.0% | **91.7%** | 100.0% | 271.5 | 0 |
+| `SplitVaultHybrid` | 91.7% | 100.0% | **91.7%** | 100.0% | 446.8 | 0 |
 
 ## Per-Task Failure & Leakage Diagnostics
 

@@ -141,9 +141,13 @@ def main() -> None:
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "pilot_report.md").write_text(report_md, encoding="utf-8")
+    prefix = f"live_{args.live_provider.lower()}" if args.live_provider else "pilot"
+    (out_dir / f"{prefix}_report.md").write_text(report_md, encoding="utf-8")
 
     serializable = {
+        "mode": f"live:{args.live_provider}:{args.live_model or 'default'}"
+        if args.live_provider
+        else "offline_deterministic",
         "summary": summary,
         "runs": [
             {
@@ -170,7 +174,7 @@ def main() -> None:
             for r in records
         ],
     }
-    (out_dir / "pilot_scorecard.json").write_text(
+    (out_dir / f"{prefix}_scorecard.json").write_text(
         json.dumps(serializable, indent=2), encoding="utf-8"
     )
     print(report_md)

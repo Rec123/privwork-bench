@@ -29,6 +29,7 @@ class LocalEphemeralVault:
     def __init__(self, canaries: List[CanarySpec]):
         self._secret_to_alias: Dict[str, str] = {}
         self._alias_to_secret: Dict[str, str] = {}
+        self._computed_slots: Dict[str, object] = {}
         self._category_counters: Dict[str, int] = {}
 
         # Sort longest-first so multi-word names match before shorter substrings
@@ -91,9 +92,24 @@ class LocalEphemeralVault:
             out = out.replace(alias, secret)
         return out
 
+    def register_computed_slot(self, slot_name: str, value: object) -> str:
+        """Store a locally computed numeric/boolean result under a symbolic slot name."""
+        self._computed_slots[slot_name] = value
+        return slot_name
+
     def resolve_alias(self, value: str) -> str:
         """Resolve a single parameter value if it is an alias."""
         return self._alias_to_secret.get(value, value)
+
+    def resolve_param(self, value: object) -> object:
+        """Resolve an entity alias or local computation slot before local SQL execution."""
+        if isinstance(value, str):
+            if value in self._computed_slots:
+                return self._computed_slots[value]
+            if value in self._alias_to_secret:
+                return self._alias_to_secret[value]
+            return self.rehydrate(value)
+        return value
 
     @property
     def alias_count(self) -> int:
