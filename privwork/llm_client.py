@@ -1,0 +1,104 @@
+"""Optional stdlib HTTP adapter for live frontier LLM evaluation."""
+
+import json
+import os
+import urllib.error
+import urllib.request
+from typing import Optional
+
+
+def call_live_llm(
+    provider: str,
+    model: str,
+    system_prompt: str,
+    user_payload: str,
+    timeout_s: int = 45,
+) -> str:
+    """Call OpenAI, Anthropic, or Gemini statelessly using Python stdlib only."""
+    provider = provider.lower().strip()
+    if provider == "openai":
+        api_key = os.environ.get("OPENAI_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY is not set")
+        body = {
+            "model": model,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_payload},
+            ],
+        }
+        req = urllib.request.Request(
+            "https://api.openai.com/v1/chat/completions",
+            data=json.dumps(body).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key}",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data["choices"][0]["message"]["content"]
+
+    if provider == "anthropic":
+        api_key = os.environ.get("ANTHROPIC_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("ANTHROPIC_API_KEY is not set")
+        body = {
+            "model": model,
+            "max_tokens": 1024,
+            "temperature": 0,
+            "system": system_prompt,
+            "messages": [{"role": "user", "content": user_payload}],
+        }
+        req = urllib.request.Request(
+            "https://api.anthropic.com/v1/messages",
+            data=json.dumps(body).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return "".join(block.get("text", "") for block in data.get("content", []))
+
+    if provider == "gemini":
+        api_key = os.environ.get("GEMINI_API_KEY", "")
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY is not set")
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent?key={api_key}"
+        )
+        body = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"parts": [{"text": user_payload}]}],
+            "generationConfig": {"temperature": 0},
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+
+    raise ValueError(f"Unsupported provider: {provider}")
+
+
+def build_live_backend(provider: Optional[str], model: Optional[str]):
+    """Return a stateless backend callable if live mode is requested."""
+    if not provider:
+        return None
+    chosen_model = model or {
+        "openai": "gpt-4o-mini",
+        "anthropic": "claude-3-5-sonnet-latest",
+        "gemini": "gemini-2.5-flash",
+    }.get(provider.lower(), "")
+    return lambda sys_p, usr_p: call_live_llm(provider, chosen_model, sys_p, usr_p)
