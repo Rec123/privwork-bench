@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -24,6 +25,7 @@ from privwork.verifier import StateVerifier
 def evaluate_all(
     live_provider: Optional[str] = None,
     live_model: Optional[str] = None,
+    delay_seconds: float = 0.0,
 ) -> List[RunRecord]:
     """Run every agent architecture across all 12 clean-room tasks."""
     tasks = build_task_catalog()
@@ -65,6 +67,8 @@ def evaluate_all(
                 )
             finally:
                 sandbox.close()
+            if live_provider and delay_seconds > 0 and proxy.records:
+                time.sleep(delay_seconds)
     return records
 
 
@@ -133,9 +137,19 @@ def main() -> None:
     parser.add_argument("--out-dir", default="results", help="Directory for scorecard outputs.")
     parser.add_argument("--live-provider", default=None, help="Optional: openai | anthropic | gemini")
     parser.add_argument("--live-model", default=None, help="Optional live model name")
+    parser.add_argument(
+        "--delay-seconds",
+        type=float,
+        default=0.0,
+        help="Optional sleep between live cloud calls (helpful for free-tier API rate limits)",
+    )
     args = parser.parse_args()
 
-    records = evaluate_all(live_provider=args.live_provider, live_model=args.live_model)
+    records = evaluate_all(
+        live_provider=args.live_provider,
+        live_model=args.live_model,
+        delay_seconds=args.delay_seconds,
+    )
     summary = summarize_records(records)
     report_md = format_markdown_report(records, summary)
 
